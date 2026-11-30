@@ -28,7 +28,6 @@ public partial class MainForm : Form
     {
         InitializeComponent();
         LoadOriginalGraphics();
-        WireEvents();
         LoadDefaultValues();
     }
 
@@ -129,93 +128,139 @@ public partial class MainForm : Form
         }
     }
 
-    private void WireEvents()
+    private async void _btnShowDatabases_Click(object? sender, EventArgs e)
     {
-        _btnRestorePath.Click += (_, _) =>
+        await ConnectSourceAsync();
+    }
+
+    private async void _btnApplay_Click(object? sender, EventArgs e)
+    {
+        await StartTransferAsync();
+    }
+
+    private void _btnShowConfirmation_Click(object? sender, EventArgs e)
+    {
+        ShowBalanceConfirmation();
+    }
+
+    private async void _btnMaintenance_Click(object? sender, EventArgs e)
+    {
+        await ExecuteMaintenanceAsync();
+    }
+
+    private async void _btnMergeHR_Click(object? sender, EventArgs e)
+    {
+        await ExecuteMergeHrAsync();
+    }
+
+    private async void _btnMergSchema_Click(object? sender, EventArgs e)
+    {
+        await ExecuteMergeSchemaAsync();
+    }
+
+    private void _btnRefresh_Click(object? sender, EventArgs e)
+    {
+        try
         {
-            using var fbd = new FolderBrowserDialog
+            _lblStatues.Text = "جاري فحص سيرفرات SQL Server على الجهاز...";
+            var servers = SqlConnectionFactory.GetLocalSqlServers();
+            _cmbServers.Items.Clear();
+            foreach (var s in servers)
             {
-                Description = "اختر مسار حفظ النسخ الاحتياطية والاستعادة",
-                UseDescriptionForTitle = true,
-                SelectedPath = string.IsNullOrWhiteSpace(_txtRestorePath.Text)
-                    ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
-                    : _txtRestorePath.Text
-            };
-            if (fbd.ShowDialog(this) == DialogResult.OK)
-                _txtRestorePath.Text = fbd.SelectedPath;
-        };
-
-        _btnRefresh.Click += (_, _) =>
+                _cmbServers.Items.Add(s);
+            }
+            if (_cmbServers.Items.Count > 0)
+            {
+                _cmbServers.SelectedIndex = 0;
+            }
+            _cmbServers.DroppedDown = true;
+            _lblStatues.Text = $"تم العثور على {_cmbServers.Items.Count} سيرفر SQL متاح على الجهاز.";
+            AppendLog($"تم فحص السيرفرات المحلية: تم العثور على {_cmbServers.Items.Count} سيرفر متاح ({string.Join(", ", servers)}).", LogLevel.Success);
+        }
+        catch (Exception ex)
         {
-            try
-            {
-                _lblStatues.Text = "جاري فحص سيرفرات SQL Server على الجهاز...";
-                var servers = SqlConnectionFactory.GetLocalSqlServers();
-                _cmbServers.Items.Clear();
-                foreach (var s in servers)
-                {
-                    _cmbServers.Items.Add(s);
-                }
-                if (_cmbServers.Items.Count > 0)
-                {
-                    _cmbServers.SelectedIndex = 0;
-                }
-                _cmbServers.DroppedDown = true;
-                _lblStatues.Text = $"تم العثور على {_cmbServers.Items.Count} سيرفر SQL متاح على الجهاز.";
-                AppendLog($"تم فحص السيرفرات المحلية: تم العثور على {_cmbServers.Items.Count} سيرفر متاح ({string.Join(", ", servers)}).", LogLevel.Success);
-            }
-            catch (Exception ex)
-            {
-                _lblStatues.Text = "خطأ أثناء فحص السيرفرات: " + ex.Message;
-                AppendLog($"خطأ أثناء فحص السيرفرات: {ex.Message}", LogLevel.Error);
-            }
-        };
+            _lblStatues.Text = "خطأ أثناء فحص السيرفرات: " + ex.Message;
+            AppendLog($"خطأ أثناء فحص السيرفرات: {ex.Message}", LogLevel.Error);
+        }
+    }
 
-        _rdbFromDbAndNewDb.CheckedChanged += (_, _) => UpdateTransferModeUi();
-        _rdbMoveDbToDb.CheckedChanged += (_, _) => UpdateTransferModeUi();
-
-        _lstDatabasesSource.SelectedIndexChanged += (_, _) =>
+    private void _btnRestorePath_Click(object? sender, EventArgs e)
+    {
+        using var fbd = new FolderBrowserDialog
         {
-            if (_lstDatabasesSource.SelectedItem is string db)
-            {
-                string clean = db.Replace("[", "").Replace("]", "");
-                _txtTargetNewDb.Text = $"{clean}_{_dtpStartCycle.Value.Year}";
-            }
+            Description = "اختر مسار حفظ النسخ الاحتياطية والاستعادة",
+            UseDescriptionForTitle = true,
+            SelectedPath = string.IsNullOrWhiteSpace(_txtRestorePath.Text)
+                ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+                : _txtRestorePath.Text
         };
+        if (fbd.ShowDialog(this) == DialogResult.OK)
+            _txtRestorePath.Text = fbd.SelectedPath;
+    }
 
-        _btnToggleLog.Click += (_, _) =>
+    private void _rdbFromDbAndNewDb_CheckedChanged(object? sender, EventArgs e)
+    {
+        UpdateTransferModeUi();
+    }
+
+    private void _rdbMoveDbToDb_CheckedChanged(object? sender, EventArgs e)
+    {
+        UpdateTransferModeUi();
+    }
+
+    private void _lstDatabasesSource_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        if (_lstDatabasesSource.SelectedItem is string db)
         {
-            _pnlLogDrawer.Visible = !_pnlLogDrawer.Visible;
-            _btnToggleLog.Text = _pnlLogDrawer.Visible ? "سجل التفاصيل ▼" : "سجل التفاصيل ▲";
-            ClientSize = _pnlLogDrawer.Visible ? new Size(690, 800) : new Size(690, 660);
-        };
+            string clean = db.Replace("[", "").Replace("]", "");
+            _txtTargetNewDb.Text = $"{clean}_{_dtpStartCycle.Value.Year}";
+        }
+    }
 
-        _btnShowDatabases.Click += async (_, _) => await ConnectSourceAsync();
-        _btnApplay.Click += async (_, _) => await StartTransferAsync();
-        _btnCancel.Click += (_, _) =>
+    private void _btnToggleLog_Click(object? sender, EventArgs e)
+    {
+        _pnlLogDrawer.Visible = !_pnlLogDrawer.Visible;
+        _btnToggleLog.Text = _pnlLogDrawer.Visible ? "سجل التفاصيل ▼" : "سجل التفاصيل ▲";
+        ClientSize = _pnlLogDrawer.Visible ? new Size(690, 800) : new Size(690, 660);
+    }
+
+    private void _btnCancel_Click(object? sender, EventArgs e)
+    {
+        if (_cts != null && !_cts.IsCancellationRequested)
         {
-            if (_cts != null && !_cts.IsCancellationRequested)
-            {
-                _btnCancel.Text = "جاري الإلغاء...";
-                _lblStatues.Text = "جاري إلغاء العملية فوراً...";
-                _lblValue.Text = "تم إرسال أمر الإلغاء، جاري التراجع والإيقاف...";
-                AppendLog("تم الضغط على زر إلغاء العملية، جاري إيقاف التنفيذ والتراجع فوراً...", LogLevel.Warning);
-                try { _cts.Cancel(); } catch { }
-            }
-            else
-            {
-                _progressBar.Value = 0;
-                _lblStatues.Text = "جاهز";
-                _lblValue.Text = "تم إلغاء العملية وإعادة تعيين الواجهة.";
-                AppendLog("تم إلغاء العملية وإعادة تعيين الواجهة للوضع الافتراضي.", LogLevel.Info);
-                SetRunningState(false);
-            }
-        };
+            _btnCancel.Text = "جاري الإلغاء...";
+            _lblStatues.Text = "جاري إلغاء العملية فوراً...";
+            _lblValue.Text = "تم إرسال أمر الإلغاء، جاري التراجع والإيقاف...";
+            AppendLog("تم الضغط على زر إلغاء العملية، جاري إيقاف التنفيذ والتراجع فوراً...", LogLevel.Warning);
+            try { _cts.Cancel(); } catch { }
+        }
+        else
+        {
+            _progressBar.Value = 0;
+            _lblStatues.Text = "جاهز";
+            _lblValue.Text = "تم إلغاء العملية وإعادة تعيين الواجهة.";
+            AppendLog("تم إلغاء العملية وإعادة تعيين الواجهة للوضع الافتراضي.", LogLevel.Info);
+            SetRunningState(false);
+        }
+    }
 
-        _btnShowConfirmation.Click += (_, _) => ShowBalanceConfirmation();
-        _btnMergeHR.Click += async (_, _) => await ExecuteMergeHrAsync();
-        _btnMergSchema.Click += async (_, _) => await ExecuteMergeSchemaAsync();
-        _btnMaintenance.Click += async (_, _) => await ExecuteMaintenanceAsync();
+    private void _btnSaveLog_Click(object? sender, EventArgs e)
+    {
+        using var sfd = new SaveFileDialog
+        {
+            Filter = "Text Files (*.txt)|*.txt",
+            FileName = $"TransferLog_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+        };
+        if (sfd.ShowDialog(this) == DialogResult.OK)
+        {
+            File.WriteAllText(sfd.FileName, _rtbLog.Text);
+            MessageBox.Show(this, "تم حفظ ملف السجل بنجاح.", "حفظ السجل", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+    }
+
+    private void _btnClearLog_Click(object? sender, EventArgs e)
+    {
+        _rtbLog.Clear();
     }
 
     private void UpdateTransferModeUi()
