@@ -108,6 +108,51 @@ partial class MainForm
         _pnlBanner.BackColor = System.Drawing.Color.FromArgb(10, 40, 50);
         _pnlBanner.Controls.Add(_lblVersion);
 
+        // Load banner image for runtime and designer
+        try
+        {
+            var asm = typeof(MainForm).Assembly;
+            var match = System.Linq.Enumerable.FirstOrDefault(asm.GetManifestResourceNames(), n => n.EndsWith("Panel2.BackgroundImage.png", System.StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                using var stream = asm.GetManifestResourceStream(match);
+                if (stream != null)
+                {
+                    _pnlBanner.BackgroundImage = new System.Drawing.Bitmap(stream);
+                }
+            }
+            if (_pnlBanner.BackgroundImage == null)
+            {
+                string resPath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "Resources", "Panel2.BackgroundImage.png");
+                if (System.IO.File.Exists(resPath))
+                {
+                    _pnlBanner.BackgroundImage = System.Drawing.Image.FromFile(resPath);
+                }
+            }
+        }
+        catch { }
+
+        _pnlBanner.Paint += (s, e) =>
+        {
+            if (_pnlBanner.BackgroundImage == null)
+            {
+                using var brush = new System.Drawing.Drawing2D.LinearGradientBrush(
+                    _pnlBanner.ClientRectangle,
+                    System.Drawing.Color.FromArgb(10, 45, 55),
+                    System.Drawing.Color.FromArgb(18, 75, 90),
+                    System.Drawing.Drawing2D.LinearGradientMode.Horizontal);
+                e.Graphics.FillRectangle(brush, _pnlBanner.ClientRectangle);
+
+                using var titleFont = new System.Drawing.Font("Tahoma", 15f, System.Drawing.FontStyle.Bold);
+                using var subFont = new System.Drawing.Font("Tahoma", 11f, System.Drawing.FontStyle.Bold);
+                using var whiteBrush = new System.Drawing.SolidBrush(System.Drawing.Color.White);
+                using var goldBrush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(240, 200, 80));
+
+                e.Graphics.DrawString("برنامج نقل الأرصدة", titleFont, whiteBrush, new System.Drawing.PointF(240, 25));
+                e.Graphics.DrawString("نظام الموارد البشرية", subFont, goldBrush, new System.Drawing.PointF(245, 58));
+            }
+        };
+
         // _lblVersion
         _lblVersion.Text = "V.271217003";
         _lblVersion.Location = new System.Drawing.Point(3, 95);
@@ -479,6 +524,29 @@ partial class MainForm
         _pnlHrAvatar.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         _pnlHrAvatar.BackColor = System.Drawing.Color.Transparent;
 
+        try
+        {
+            var asm = typeof(MainForm).Assembly;
+            var match = System.Linq.Enumerable.FirstOrDefault(asm.GetManifestResourceNames(), n => n.EndsWith("Panel4.BackgroundImage.png", System.StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                using var stream = asm.GetManifestResourceStream(match);
+                if (stream != null)
+                {
+                    _pnlHrAvatar.BackgroundImage = new System.Drawing.Bitmap(stream);
+                }
+            }
+            if (_pnlHrAvatar.BackgroundImage == null)
+            {
+                string resPath = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "Resources", "Panel4.BackgroundImage.png");
+                if (System.IO.File.Exists(resPath))
+                {
+                    _pnlHrAvatar.BackgroundImage = System.Drawing.Image.FromFile(resPath);
+                }
+            }
+        }
+        catch { }
+
         _chkTransferAccounts.Text = "نقل الدليل المحاسبي";
         _chkTransferAccounts.Location = new System.Drawing.Point(95, 305);
         _chkTransferAccounts.Size = new System.Drawing.Size(295, 24);
@@ -565,6 +633,9 @@ partial class MainForm
 
         _splitContainer.Panel2.Controls.Add(_pnlDatabasesRight);
         Controls.Add(_splitContainer);
+        Controls.Add(_pnlServer);
+        Controls.Add(_pnlButtons);
+        Controls.Add(_pnlBanner);
 
         // _pnlProgress
         _pnlProgress.Location = new System.Drawing.Point(0, 565);
@@ -669,7 +740,7 @@ partial class MainForm
         MinimizeBox = false;
         ControlBox = true;
         ClientSize = new System.Drawing.Size(690, 660);
-        BackColor = System.Drawing.Color.Black;
+        BackColor = System.Drawing.SystemColors.Control;
 
         _pnlBanner.ResumeLayout(false);
         _pnlBanner.PerformLayout();
