@@ -15,76 +15,97 @@ partial class UnpostedEntriesForm
 
     private void InitializeComponent()
     {
-        _lbl = new System.Windows.Forms.Label();
-        _grid = new System.Windows.Forms.DataGridView();
-        _pnlBottom = new System.Windows.Forms.Panel();
-        _btnCancel = new System.Windows.Forms.Button();
-        _btnClose = new System.Windows.Forms.Button();
-
+        _lbl = new Label();
+        _grid = new DataGridView();
+        _pnlBottom = new Panel();
+        _btnCancel = new Button();
+        _btnClose = new Button();
         ((System.ComponentModel.ISupportInitialize)_grid).BeginInit();
         _pnlBottom.SuspendLayout();
         SuspendLayout();
-
+        // 
         // _lbl
-        _lbl.Dock = System.Windows.Forms.DockStyle.Top;
-        _lbl.Height = 55;
-        _lbl.Padding = new System.Windows.Forms.Padding(12);
-        _lbl.ForeColor = System.Drawing.Color.DarkRed;
-        _lbl.Font = new System.Drawing.Font("Tahoma", 9f, System.Drawing.FontStyle.Bold);
-
+        // 
+        _lbl.Dock = DockStyle.Top;
+        _lbl.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+        _lbl.ForeColor = Color.DarkRed;
+        _lbl.Location = new Point(0, 0);
+        _lbl.Name = "_lbl";
+        _lbl.Padding = new Padding(12);
+        _lbl.Size = new Size(1393, 55);
+        _lbl.TabIndex = 1;
+        // 
         // _grid
-        _grid.Dock = System.Windows.Forms.DockStyle.Fill;
-        _grid.ReadOnly = true;
+        // 
         _grid.AllowUserToAddRows = false;
         _grid.AllowUserToDeleteRows = false;
-        _grid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-        _grid.BackgroundColor = System.Drawing.Color.White;
+        _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        _grid.BackgroundColor = Color.White;
+        _grid.ColumnHeadersHeight = 58;
+        _grid.Dock = DockStyle.Fill;
+        _grid.Location = new Point(0, 55);
+        _grid.Name = "_grid";
+        _grid.ReadOnly = true;
         _grid.RowHeadersVisible = false;
-        _grid.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-
+        _grid.RowHeadersWidth = 102;
+        _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        _grid.Size = new Size(1393, 729);
+        _grid.TabIndex = 0;
+        // 
         // _pnlBottom
-        _pnlBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
-        _pnlBottom.Height = 46;
-        _pnlBottom.BackColor = System.Drawing.Color.FromArgb(240, 242, 245);
-        _pnlBottom.Controls.AddRange(new System.Windows.Forms.Control[] { _btnCancel, _btnClose });
-
+        // 
+        _pnlBottom.BackColor = Color.FromArgb(240, 242, 245);
+        _pnlBottom.Controls.Add(_btnCancel);
+        _pnlBottom.Controls.Add(_btnClose);
+        _pnlBottom.Dock = DockStyle.Bottom;
+        _pnlBottom.Location = new Point(0, 784);
+        _pnlBottom.Name = "_pnlBottom";
+        _pnlBottom.Size = new Size(1393, 46);
+        _pnlBottom.TabIndex = 2;
+        // 
         // _btnCancel
+        // 
+        _btnCancel.BackColor = Color.FromArgb(220, 53, 69);
+        _btnCancel.Cursor = Cursors.Hand;
+        _btnCancel.DialogResult = DialogResult.Cancel;
+        _btnCancel.FlatStyle = FlatStyle.Flat;
+        _btnCancel.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+        _btnCancel.ForeColor = Color.White;
+        _btnCancel.Location = new Point(15, 8);
+        _btnCancel.Name = "_btnCancel";
+        _btnCancel.Size = new Size(130, 30);
+        _btnCancel.TabIndex = 0;
         _btnCancel.Text = "إلغاء العملية";
-        _btnCancel.Location = new System.Drawing.Point(15, 8);
-        _btnCancel.Size = new System.Drawing.Size(130, 30);
-        _btnCancel.Font = new System.Drawing.Font("Tahoma", 8.25f, System.Drawing.FontStyle.Bold);
-        _btnCancel.BackColor = System.Drawing.Color.FromArgb(220, 53, 69);
-        _btnCancel.ForeColor = System.Drawing.Color.White;
-        _btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-        _btnCancel.Cursor = System.Windows.Forms.Cursors.Hand;
-        _btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-
+        _btnCancel.UseVisualStyleBackColor = false;
+        // 
         // _btnClose
+        // 
+        _btnClose.Cursor = Cursors.Hand;
+        _btnClose.DialogResult = DialogResult.OK;
+        _btnClose.FlatStyle = FlatStyle.System;
+        _btnClose.Font = new Font("Tahoma", 8.25F);
+        _btnClose.Location = new Point(155, 8);
+        _btnClose.Name = "_btnClose";
+        _btnClose.Size = new Size(110, 30);
+        _btnClose.TabIndex = 1;
         _btnClose.Text = "إغلاق النافذة";
-        _btnClose.Location = new System.Drawing.Point(155, 8);
-        _btnClose.Size = new System.Drawing.Size(110, 30);
-        _btnClose.Font = new System.Drawing.Font("Tahoma", 8.25f, System.Drawing.FontStyle.Regular);
-        _btnClose.FlatStyle = System.Windows.Forms.FlatStyle.System;
-        _btnClose.Cursor = System.Windows.Forms.Cursors.Hand;
-        _btnClose.DialogResult = System.Windows.Forms.DialogResult.OK;
-
-        // Form
-        RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-        RightToLeftLayout = true;
-        ClientSize = new System.Drawing.Size(860, 520);
-        StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-        Font = new System.Drawing.Font("Tahoma", 8.25f, System.Drawing.FontStyle.Regular);
-        FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-        MaximizeBox = false;
-        MinimizeBox = false;
-
+        // 
+        // UnpostedEntriesForm
+        // 
+        AcceptButton = _btnCancel;
+        CancelButton = _btnCancel;
+        ClientSize = new Size(1393, 830);
         Controls.Add(_grid);
         Controls.Add(_lbl);
         Controls.Add(_pnlBottom);
-
-        CancelButton = _btnCancel;
-        AcceptButton = _btnCancel;
-
+        Font = new Font("Tahoma", 8.25F);
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        Name = "UnpostedEntriesForm";
+        RightToLeft = RightToLeft.Yes;
+        RightToLeftLayout = true;
+        StartPosition = FormStartPosition.CenterParent;
         ((System.ComponentModel.ISupportInitialize)_grid).EndInit();
         _pnlBottom.ResumeLayout(false);
         ResumeLayout(false);

@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 namespace TransferBalanceHR.Controls;
 
 /// <summary>
-/// حاوية تحاكي مظهر Guifreaks.NavigationBar.NaviGroup (Office2007Black) بدقة وأناقة عالية.
+/// حاوية تحاكي مظهر Guifreaks.NavigationBar.NaviGroup (Office2007Black) بدقة وأناقة عالية. 
 /// </summary>
 public sealed class NaviGroupPanel : Panel
 {

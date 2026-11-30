@@ -198,7 +198,7 @@ partial class MainForm
         _cmbServers.Font = Tahoma8;
         _cmbServers.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDown;
 
-        _btnRefresh.Text = "---";
+        _btnRefresh.Text = "...";
         _btnRefresh.Location = new System.Drawing.Point(288, 8);
         _btnRefresh.Size = new System.Drawing.Size(28, 23);
         _btnRefresh.Font = Tahoma8Bold;
@@ -242,7 +242,7 @@ partial class MainForm
         _txtRestorePath.Font = Tahoma8;
         _txtRestorePath.ReadOnly = true;
 
-        _btnRestorePath.Text = "---";
+        _btnRestorePath.Text = "...";
         _btnRestorePath.Location = new System.Drawing.Point(14, 41);
         _btnRestorePath.Size = new System.Drawing.Size(28, 23);
         _btnRestorePath.Font = Tahoma8Bold;
@@ -295,8 +295,8 @@ partial class MainForm
 
         // _grpTransType
         _grpTransType.Text = "تنفيذ نقل أرصدة";
-        _grpTransType.Location = new System.Drawing.Point(120, 30);
-        _grpTransType.Size = new System.Drawing.Size(275, 54);
+        _grpTransType.Location = new System.Drawing.Point(95, 30);
+        _grpTransType.Size = new System.Drawing.Size(200, 48);
         _grpTransType.Font = Tahoma8Bold;
         _grpTransType.ForeColor = RedText;
         _grpTransType.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -304,8 +304,8 @@ partial class MainForm
         _grpTransType.Controls.AddRange(new System.Windows.Forms.Control[] { _rdiTry, _optRealWork });
 
         _rdiTry.Text = "تجريبي";
-        _rdiTry.Location = new System.Drawing.Point(20, 13);
-        _rdiTry.Size = new System.Drawing.Size(235, 18);
+        _rdiTry.Location = new System.Drawing.Point(100, 18);
+        _rdiTry.Size = new System.Drawing.Size(85, 20);
         _rdiTry.Checked = true;
         _rdiTry.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _rdiTry.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -315,8 +315,8 @@ partial class MainForm
         _rdiTry.BackColor = System.Drawing.Color.White;
 
         _optRealWork.Text = "حقيقي";
-        _optRealWork.Location = new System.Drawing.Point(20, 31);
-        _optRealWork.Size = new System.Drawing.Size(235, 18);
+        _optRealWork.Location = new System.Drawing.Point(10, 18);
+        _optRealWork.Size = new System.Drawing.Size(80, 20);
         _optRealWork.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _optRealWork.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
         _optRealWork.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -324,10 +324,21 @@ partial class MainForm
         _optRealWork.ForeColor = System.Drawing.Color.Black;
         _optRealWork.BackColor = System.Drawing.Color.White;
 
+        // _chkAssetTransfer
+        _chkAssetTransfer.Text = "نقل الاصول";
+        _chkAssetTransfer.Location = new System.Drawing.Point(8, 42);
+        _chkAssetTransfer.Size = new System.Drawing.Size(82, 20);
+        _chkAssetTransfer.AutoSize = false;
+        _chkAssetTransfer.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+        _chkAssetTransfer.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
+        _chkAssetTransfer.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+        _chkAssetTransfer.Font = Tahoma8;
+        _chkAssetTransfer.BackColor = System.Drawing.Color.Transparent;
+
         // _grpDataToTrans
         _grpDataToTrans.Text = "نقــل:";
-        _grpDataToTrans.Location = new System.Drawing.Point(215, 86);
-        _grpDataToTrans.Size = new System.Drawing.Size(180, 58);
+        _grpDataToTrans.Location = new System.Drawing.Point(205, 82);
+        _grpDataToTrans.Size = new System.Drawing.Size(190, 62);
         _grpDataToTrans.Font = Tahoma8Bold;
         _grpDataToTrans.ForeColor = RedText;
         _grpDataToTrans.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -335,8 +346,8 @@ partial class MainForm
         _grpDataToTrans.Controls.AddRange(new System.Windows.Forms.Control[] { _rdiIndexDataOnly, _rdiAllData });
 
         _rdiIndexDataOnly.Text = "الأدلة فقط";
-        _rdiIndexDataOnly.Location = new System.Drawing.Point(10, 14);
-        _rdiIndexDataOnly.Size = new System.Drawing.Size(155, 18);
+        _rdiIndexDataOnly.Location = new System.Drawing.Point(10, 16);
+        _rdiIndexDataOnly.Size = new System.Drawing.Size(165, 18);
         _rdiIndexDataOnly.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _rdiIndexDataOnly.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
         _rdiIndexDataOnly.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -345,8 +356,8 @@ partial class MainForm
         _rdiIndexDataOnly.BackColor = System.Drawing.Color.White;
 
         _rdiAllData.Text = "الأدلة مع الأرصدة";
-        _rdiAllData.Location = new System.Drawing.Point(10, 33);
-        _rdiAllData.Size = new System.Drawing.Size(155, 18);
+        _rdiAllData.Location = new System.Drawing.Point(10, 36);
+        _rdiAllData.Size = new System.Drawing.Size(165, 18);
         _rdiAllData.Checked = true;
         _rdiAllData.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _rdiAllData.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -357,8 +368,8 @@ partial class MainForm
 
         // _grpTransferMode
         _grpTransferMode.Text = "طريقة النقــل:";
-        _grpTransferMode.Location = new System.Drawing.Point(10, 86);
-        _grpTransferMode.Size = new System.Drawing.Size(200, 58);
+        _grpTransferMode.Location = new System.Drawing.Point(8, 82);
+        _grpTransferMode.Size = new System.Drawing.Size(192, 62);
         _grpTransferMode.Font = Tahoma8Bold;
         _grpTransferMode.ForeColor = RedText;
         _grpTransferMode.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -366,8 +377,8 @@ partial class MainForm
         _grpTransferMode.Controls.AddRange(new System.Windows.Forms.Control[] { _rdbFromDbAndNewDb, _rdbMoveDbToDb });
 
         _rdbFromDbAndNewDb.Text = "نقل مع فتح قاعدة بيانات جديدة";
-        _rdbFromDbAndNewDb.Location = new System.Drawing.Point(8, 14);
-        _rdbFromDbAndNewDb.Size = new System.Drawing.Size(184, 18);
+        _rdbFromDbAndNewDb.Location = new System.Drawing.Point(6, 16);
+        _rdbFromDbAndNewDb.Size = new System.Drawing.Size(176, 18);
         _rdbFromDbAndNewDb.Checked = true;
         _rdbFromDbAndNewDb.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _rdbFromDbAndNewDb.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -377,8 +388,8 @@ partial class MainForm
         _rdbFromDbAndNewDb.BackColor = System.Drawing.Color.White;
 
         _rdbMoveDbToDb.Text = "نقل من القاعدة المصدر الى الهدف";
-        _rdbMoveDbToDb.Location = new System.Drawing.Point(8, 33);
-        _rdbMoveDbToDb.Size = new System.Drawing.Size(184, 18);
+        _rdbMoveDbToDb.Location = new System.Drawing.Point(6, 36);
+        _rdbMoveDbToDb.Size = new System.Drawing.Size(176, 18);
         _rdbMoveDbToDb.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _rdbMoveDbToDb.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
         _rdbMoveDbToDb.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -400,7 +411,7 @@ partial class MainForm
         _chkLockAccounts.Checked = true;
 
         _chkLockDatabase.Text = "للقراءة فقط (عدم السماح بتعديل الملف المصدر)";
-        _chkLockDatabase.Location = new System.Drawing.Point(95, 170);
+        _chkLockDatabase.Location = new System.Drawing.Point(95, 172);
         _chkLockDatabase.Size = new System.Drawing.Size(295, 19);
         _chkLockDatabase.AutoSize = false;
         _chkLockDatabase.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -410,20 +421,8 @@ partial class MainForm
         _chkLockDatabase.ForeColor = RedText;
         _chkLockDatabase.BackColor = System.Drawing.Color.Transparent;
 
-        _chkTransferHr.Text = "نقل أرصدة إجازات الموارد البشرية";
-        _chkTransferHr.Location = new System.Drawing.Point(95, 190);
-        _chkTransferHr.Size = new System.Drawing.Size(295, 19);
-        _chkTransferHr.AutoSize = false;
-        _chkTransferHr.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-        _chkTransferHr.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
-        _chkTransferHr.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-        _chkTransferHr.Font = Tahoma8Bold;
-        _chkTransferHr.ForeColor = AccentGreen;
-        _chkTransferHr.BackColor = System.Drawing.Color.Transparent;
-        _chkTransferHr.Checked = true;
-
         _chkShowConfirm.Text = "عرض مطابقة الأرصدة بعد النقل";
-        _chkShowConfirm.Location = new System.Drawing.Point(95, 210);
+        _chkShowConfirm.Location = new System.Drawing.Point(95, 194);
         _chkShowConfirm.Size = new System.Drawing.Size(295, 19);
         _chkShowConfirm.AutoSize = false;
         _chkShowConfirm.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -434,7 +433,7 @@ partial class MainForm
         _chkShowConfirm.Checked = true;
 
         _chkUseNewBackup.Text = "استخدام نسخ احتياطي بديل (Backup / Restore)";
-        _chkUseNewBackup.Location = new System.Drawing.Point(95, 230);
+        _chkUseNewBackup.Location = new System.Drawing.Point(95, 216);
         _chkUseNewBackup.Size = new System.Drawing.Size(295, 19);
         _chkUseNewBackup.AutoSize = false;
         _chkUseNewBackup.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -444,7 +443,7 @@ partial class MainForm
         _chkUseNewBackup.BackColor = System.Drawing.Color.Transparent;
 
         _chkFastMoving.Text = "تسريع عملية نقل الارصدة";
-        _chkFastMoving.Location = new System.Drawing.Point(95, 250);
+        _chkFastMoving.Location = new System.Drawing.Point(95, 238);
         _chkFastMoving.Size = new System.Drawing.Size(295, 19);
         _chkFastMoving.AutoSize = false;
         _chkFastMoving.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -453,18 +452,20 @@ partial class MainForm
         _chkFastMoving.Font = Tahoma8;
         _chkFastMoving.BackColor = System.Drawing.Color.Transparent;
 
-        _chkAssetTransfer.Text = "نقل الاصول";
-        _chkAssetTransfer.Location = new System.Drawing.Point(95, 270);
-        _chkAssetTransfer.Size = new System.Drawing.Size(295, 19);
-        _chkAssetTransfer.AutoSize = false;
-        _chkAssetTransfer.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
-        _chkAssetTransfer.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
-        _chkAssetTransfer.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-        _chkAssetTransfer.Font = Tahoma8;
-        _chkAssetTransfer.BackColor = System.Drawing.Color.Transparent;
+        _chkTransferHr.Text = "نقل أرصدة إجازات الموارد البشرية";
+        _chkTransferHr.Location = new System.Drawing.Point(95, 260);
+        _chkTransferHr.Size = new System.Drawing.Size(295, 19);
+        _chkTransferHr.AutoSize = false;
+        _chkTransferHr.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+        _chkTransferHr.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
+        _chkTransferHr.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+        _chkTransferHr.Font = Tahoma8Bold;
+        _chkTransferHr.ForeColor = AccentGreen;
+        _chkTransferHr.BackColor = System.Drawing.Color.Transparent;
+        _chkTransferHr.Checked = true;
 
         _chkStoreTempSupplier.Text = "الاعتماد على مورد مؤقت في حالة عدم تطابق المخزون";
-        _chkStoreTempSupplier.Location = new System.Drawing.Point(95, 290);
+        _chkStoreTempSupplier.Location = new System.Drawing.Point(95, 282);
         _chkStoreTempSupplier.Size = new System.Drawing.Size(295, 19);
         _chkStoreTempSupplier.AutoSize = false;
         _chkStoreTempSupplier.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
@@ -473,21 +474,21 @@ partial class MainForm
         _chkStoreTempSupplier.Font = Tahoma8;
         _chkStoreTempSupplier.BackColor = System.Drawing.Color.Transparent;
 
-        _pnlHrAvatar.Location = new System.Drawing.Point(10, 165);
+        _pnlHrAvatar.Location = new System.Drawing.Point(10, 160);
         _pnlHrAvatar.Size = new System.Drawing.Size(78, 78);
         _pnlHrAvatar.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
         _pnlHrAvatar.BackColor = System.Drawing.Color.Transparent;
 
         _chkTransferAccounts.Text = "نقل الدليل المحاسبي";
-        _chkTransferAccounts.Location = new System.Drawing.Point(95, 310);
-        _chkTransferAccounts.Size = new System.Drawing.Size(295, 22);
+        _chkTransferAccounts.Location = new System.Drawing.Point(95, 305);
+        _chkTransferAccounts.Size = new System.Drawing.Size(295, 24);
         _chkTransferAccounts.AutoSize = false;
         _chkTransferAccounts.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         _chkTransferAccounts.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
         _chkTransferAccounts.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
         _chkTransferAccounts.Font = Tahoma8Bold;
-        _chkTransferAccounts.BackColor = System.Drawing.Color.Lime;
-        _chkTransferAccounts.ForeColor = System.Drawing.Color.Black;
+        _chkTransferAccounts.BackColor = System.Drawing.Color.FromArgb(50, 205, 50);
+        _chkTransferAccounts.ForeColor = System.Drawing.Color.White;
         _chkTransferAccounts.Visible = true;
 
         _splitContainer.Panel1.Controls.Add(_pnlOptions);
