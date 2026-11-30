@@ -1,0 +1,36 @@
+## [Visual Studio / .NET]
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.dbmdl
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+build/
+bld/
+
+# NuGet Packages
+*.nupkg
+packages/
+
+# Rider / JetBrains
+.idea/
+
+# VS Code
+.vscode/
+
+# Windows desktop
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
