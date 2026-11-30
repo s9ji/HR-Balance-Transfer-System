@@ -42,6 +42,29 @@ public partial class MainForm : Form
             {
                 _pnlBanner.BackgroundImage = bannerImg;
             }
+            else
+            {
+                _pnlBanner.Paint += (s, e) =>
+                {
+                    if (_pnlBanner.BackgroundImage == null)
+                    {
+                        using var brush = new LinearGradientBrush(
+                            _pnlBanner.ClientRectangle,
+                            Color.FromArgb(10, 45, 55),
+                            Color.FromArgb(18, 75, 90),
+                            LinearGradientMode.Horizontal);
+                        e.Graphics.FillRectangle(brush, _pnlBanner.ClientRectangle);
+
+                        using var titleFont = new Font("Tahoma", 15f, FontStyle.Bold);
+                        using var subFont = new Font("Tahoma", 11f, FontStyle.Bold);
+                        using var whiteBrush = new SolidBrush(Color.White);
+                        using var goldBrush = new SolidBrush(Color.FromArgb(240, 200, 80));
+
+                        e.Graphics.DrawString("برنامج نقل الأرصدة", titleFont, whiteBrush, new PointF(240, 25));
+                        e.Graphics.DrawString("نظام الموارد البشرية", subFont, goldBrush, new PointF(245, 58));
+                    }
+                };
+            }
 
             // تحميل أيقونة الموارد البشرية الأصلية (Panel4.BackgroundImage)
             var avatarImg = LoadImageResource("Panel4.BackgroundImage.png");
