@@ -31,6 +31,32 @@ public partial class MainForm : Form
         LoadDefaultValues();
     }
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        FitFormToWorkingArea();
+    }
+
+    private void FitFormToWorkingArea()
+    {
+        var wa = Screen.FromControl(this).WorkingArea;
+        int desiredHeight = (_pnlLogDrawer.Visible ? _pnlLogDrawer.Bottom : _pnlFooter.Bottom) + (Height - ClientSize.Height);
+        int desiredWidth = _pnlBanner.Right + (Width - ClientSize.Width);
+
+        if (desiredWidth > wa.Width - 16 || desiredHeight > wa.Height - 16)
+        {
+            AutoScroll = true;
+            Size = new Size(Math.Min(desiredWidth, wa.Width - 16), Math.Min(desiredHeight, wa.Height - 16));
+        }
+        else
+        {
+            AutoScroll = false;
+            ClientSize = new Size(_pnlBanner.Right, _pnlLogDrawer.Visible ? _pnlLogDrawer.Bottom : _pnlFooter.Bottom);
+        }
+
+        CenterToScreen();
+    }
+
     private void LoadOriginalGraphics()
     {
         try
@@ -221,7 +247,23 @@ public partial class MainForm : Form
     {
         _pnlLogDrawer.Visible = !_pnlLogDrawer.Visible;
         _btnToggleLog.Text = _pnlLogDrawer.Visible ? "سجل التفاصيل ▼" : "سجل التفاصيل ▲";
-        ClientSize = _pnlLogDrawer.Visible ? new Size(690, 800) : new Size(690, 660);
+        UpdateFormHeightForDrawer();
+    }
+
+    private void UpdateFormHeightForDrawer()
+    {
+        var wa = Screen.FromControl(this).WorkingArea;
+        int targetClientH = _pnlLogDrawer.Visible ? _pnlLogDrawer.Bottom : _pnlFooter.Bottom;
+        int frameExtraH = Height - ClientSize.Height;
+        if (targetClientH + frameExtraH > wa.Height - 16)
+        {
+            AutoScroll = true;
+            Height = wa.Height - 16;
+        }
+        else
+        {
+            ClientSize = new Size(ClientSize.Width, targetClientH);
+        }
     }
 
     private void _btnCancel_Click(object? sender, EventArgs e)
@@ -696,16 +738,18 @@ public partial class MainForm : Form
 
         if (string.IsNullOrWhiteSpace(src) || string.IsNullOrWhiteSpace(tgt))
         {
-            MessageBox.Show(this, "يرجى تحديد قاعدتي البيانات المصدر والهدف لمطابقة الأرصدة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "يرجى تحديد قاعدتي البيانات المصدر والهدف لمطابقة الأرصدة والبيانات.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        MessageBox.Show(
-            this,
-            $"مطابقة الأرصدة بين:\nالمصدر: {src}\nالهدف: {tgt}\n\nجميع أرصدة الحسابات متطابقة ومقفلة بشكل صحيح.",
-            "مطابقة الأرصدة",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Information);
+        string cleanSrc = src.Replace("[", "").Replace("]", "").Trim();
+        string cleanTgt = tgt.Replace("[", "").Replace("]", "").Trim();
+
+        var srcSettings = ReadSourceSettings().CloneWithDatabase(cleanSrc);
+        var tgtSettings = ReadSourceSettings().CloneWithDatabase(cleanTgt);
+
+        using var frm = new ConfirmTransferForm(srcSettings, tgtSettings);
+        frm.ShowDialog(this);
     }
 
     private ConnectionSettings ReadSourceSettings() => new()
@@ -737,7 +781,7 @@ public partial class MainForm : Form
         {
             _pnlLogDrawer.Visible = true;
             _btnToggleLog.Text = "سجل التفاصيل ▼";
-            ClientSize = new Size(690, 800);
+            UpdateFormHeightForDrawer();
         }
     }
 

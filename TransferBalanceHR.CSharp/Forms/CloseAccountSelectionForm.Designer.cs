@@ -2,7 +2,7 @@
 
 partial class CloseAccountSelectionForm
 {
-    private System.ComponentModel.IContainer components = null;
+    private System.ComponentModel.IContainer components = null!;
 
     protected override void Dispose(bool disposing)
     {
@@ -30,9 +30,9 @@ partial class CloseAccountSelectionForm
         // _lblInfo
         _lblInfo.Text = "يرجى مراجعة أرصدة المصروفات والإيرادات واختيار حساب الإقفال (مثل الأرباح والخسائر):";
         _lblInfo.Dock = System.Windows.Forms.DockStyle.Top;
-        _lblInfo.Height = 38;
+        _lblInfo.Height = 36;
         _lblInfo.Padding = new System.Windows.Forms.Padding(10, 8, 10, 4);
-        _lblInfo.Font = new System.Drawing.Font("Segoe UI", 10f, System.Drawing.FontStyle.Bold);
+        _lblInfo.Font = new System.Drawing.Font("Tahoma", 9.5f, System.Drawing.FontStyle.Bold);
 
         // _grid
         _grid.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -43,25 +43,27 @@ partial class CloseAccountSelectionForm
 
         // _bottomPanel
         _bottomPanel.Dock = System.Windows.Forms.DockStyle.Bottom;
-        _bottomPanel.Height = 64;
+        _bottomPanel.Height = 60;
         _bottomPanel.Padding = new System.Windows.Forms.Padding(10);
         _bottomPanel.Controls.AddRange(new System.Windows.Forms.Control[] { _lblAcc, _cmbAccounts, _btnConfirm, _btnCancel });
 
         // _lblAcc
         _lblAcc.Text = "حساب الإقفال:";
         _lblAcc.AutoSize = true;
-        _lblAcc.Location = new System.Drawing.Point(740, 20);
+        _lblAcc.Location = new System.Drawing.Point(680, 20);
+        _lblAcc.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
 
         // _cmbAccounts
         _cmbAccounts.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
         _cmbAccounts.Width = 340;
-        _cmbAccounts.Location = new System.Drawing.Point(390, 16);
+        _cmbAccounts.Location = new System.Drawing.Point(330, 16);
+        _cmbAccounts.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
 
         // _btnConfirm
         _btnConfirm.Text = "تأكيد الإقفال";
         _btnConfirm.Width = 130;
-        _btnConfirm.Height = 34;
-        _btnConfirm.Location = new System.Drawing.Point(160, 14);
+        _btnConfirm.Height = 32;
+        _btnConfirm.Location = new System.Drawing.Point(145, 14);
         _btnConfirm.BackColor = System.Drawing.Color.FromArgb(0, 120, 215);
         _btnConfirm.ForeColor = System.Drawing.Color.White;
         _btnConfirm.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -69,17 +71,19 @@ partial class CloseAccountSelectionForm
         // _btnCancel
         _btnCancel.Text = "إلغاء";
         _btnCancel.Width = 100;
-        _btnCancel.Height = 34;
-        _btnCancel.Location = new System.Drawing.Point(45, 14);
+        _btnCancel.Height = 32;
+        _btnCancel.Location = new System.Drawing.Point(35, 14);
         _btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
 
         // Form
+        AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+        AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         Text = "تأكيد إقفال المصروفات والإيرادات";
         RightToLeft = System.Windows.Forms.RightToLeft.Yes;
         RightToLeftLayout = true;
-        ClientSize = new System.Drawing.Size(880, 540);
+        ClientSize = new System.Drawing.Size(820, 500);
         StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-        Font = new System.Drawing.Font("Segoe UI", 9.5f);
+        Font = new System.Drawing.Font("Tahoma", 8.25f);
 
         Controls.Add(_grid);
         Controls.Add(_lblInfo);
@@ -91,11 +95,11 @@ partial class CloseAccountSelectionForm
         ResumeLayout(false);
     }
 
-    private System.Windows.Forms.Label _lblInfo;
-    private System.Windows.Forms.DataGridView _grid;
-    private System.Windows.Forms.Panel _bottomPanel;
-    private System.Windows.Forms.Label _lblAcc;
-    private System.Windows.Forms.ComboBox _cmbAccounts;
-    private System.Windows.Forms.Button _btnConfirm;
-    private System.Windows.Forms.Button _btnCancel;
+    private System.Windows.Forms.Label _lblInfo = null!;
+    private System.Windows.Forms.DataGridView _grid = null!;
+    private System.Windows.Forms.Panel _bottomPanel = null!;
+    private System.Windows.Forms.Label _lblAcc = null!;
+    private System.Windows.Forms.ComboBox _cmbAccounts = null!;
+    private System.Windows.Forms.Button _btnConfirm = null!;
+    private System.Windows.Forms.Button _btnCancel = null!;
 }
