@@ -57,6 +57,20 @@ IF OBJECT_ID('dbo.tblSPE_EmployeesViolations', 'U') IS NOT NULL
 
         log($"جاري احتساب أرصدة الإجازات للموظفين عن سنة ({prevYear}) وترحيلها لسنة ({newYear})...", LogLevel.Info);
 
+        var vacIdObj = await SqlConnectionFactory.ExecuteScalarAsync(source, @"
+SELECT COALESCE(
+    (SELECT TOP 1 ID FROM dbo.tblSPE_Vacations WHERE ID = 1),
+    (SELECT TOP 1 ID FROM dbo.tblSPE_Vacations WHERE VacationName LIKE N'%سنوية%' ORDER BY ID),
+    (SELECT TOP 1 ID FROM dbo.tblSPE_Vacations ORDER BY ID)
+)", source.DatabaseName, ct);
+
+        if (vacIdObj == null || vacIdObj == DBNull.Value)
+        {
+            log("تنبيه: جدول أنواع الإجازات (tblSPE_Vacations) فارغ في القاعدة المصدر، تم تخطي نقل أرصدة الإجازات.", LogLevel.Warning);
+            return;
+        }
+        long annualVacId = Convert.ToInt64(vacIdObj);
+
         var hasAdditionalObj = await SqlConnectionFactory.ExecuteScalarAsync(
             source, "SELECT OBJECT_ID('dbo.tblSPE_AdditionalVacations', 'U')", source.DatabaseName, ct);
         bool hasAdditionalInSource = hasAdditionalObj != null && hasAdditionalObj != DBNull.Value;
@@ -129,11 +143,10 @@ BEGIN
 
     ;WITH Employee (ID, EmployeeName, VacationID, VacationName, AnnualBalance) AS (
         SELECT emp.ID, emp.EmployeeName, vac.ID, vac.VacationName,
-               CASE WHEN vac.ID = 1 THEN dbo.GetAnnualVacaBalance(emp.EmploymentDate, @PrevEnd, 30, @EmpWithoutSalary)
-                    ELSE vac.DefaultDay END
+               dbo.GetAnnualVacaBalance(emp.EmploymentDate, @PrevEnd, 30, @EmpWithoutSalary)
         FROM dbo.tblSPE_Employees emp
         CROSS JOIN dbo.tblSPE_Vacations vac
-        WHERE emp.StateID IN (13, 60, 42, 58, 61, 59, 143) AND vac.ID = 1 AND emp.ID = @EmpID
+        WHERE emp.StateID IN (13, 60, 42, 58, 61, 59, 143) AND vac.ID = @AnnualVacId AND emp.ID = @EmpID
     ),
     UserBalance (empID, VacationID, Balance) AS (
         SELECT Employee.ID, Employee.VacationID, ISNULL(SUM(Times.[Day]), 0)
@@ -177,7 +190,8 @@ SELECT EmployeeID, Balance FROM @Results ORDER BY EmployeeID;";
             ct,
             new SqlParameter("@PrevStart", prevYearStart),
             new SqlParameter("@PrevEnd", prevYearEnd),
-            new SqlParameter("@PrevYearInt", prevYear));
+            new SqlParameter("@PrevYearInt", prevYear),
+            new SqlParameter("@AnnualVacId", annualVacId));
 
         if (dtBalances.Rows.Count == 0)
         {
@@ -199,9 +213,10 @@ SELECT EmployeeID, Balance FROM @Results ORDER BY EmployeeID;";
                 ct.ThrowIfCancellationRequested();
                 await using var cmd = new SqlCommand(@"
 INSERT INTO dbo.tblSPE_EmployeesVacationBalances (EmployeeID, TheDate, VacationID, Balance, Notes, UserID, BranchID, EnterTime)
-VALUES (@EmployeeID, @TheDate, 1, @Balance, @Notes, 2, 2, @EnterTime);", targetConn, tran);
+VALUES (@EmployeeID, @TheDate, @VacationID, @Balance, @Notes, 2, 2, @EnterTime);", targetConn, tran);
                 cmd.Parameters.AddWithValue("@EmployeeID", Convert.ToInt64(row["EmployeeID"]));
                 cmd.Parameters.AddWithValue("@TheDate", newCycleDate);
+                cmd.Parameters.AddWithValue("@VacationID", annualVacId);
                 cmd.Parameters.AddWithValue("@Balance", Convert.ToDecimal(row["Balance"]));
                 cmd.Parameters.AddWithValue("@Notes", notes);
                 cmd.Parameters.AddWithValue("@EnterTime", enterTime);
