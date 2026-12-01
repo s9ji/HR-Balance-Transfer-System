@@ -39,10 +39,14 @@ END", source.DatabaseName, ct, new SqlParameter("@PrevYear", prevYear.ToString()
         await SqlConnectionFactory.ExecuteNonQueryAsync(target, @"
 IF OBJECT_ID('dbo.tblSPE_Years', 'U') IS NOT NULL
 BEGIN
+    DECLARE @SafeBranchId BIGINT = ISNULL((SELECT TOP 1 ID FROM dbo.tblBranches WHERE ID = 2), ISNULL((SELECT TOP 1 ID FROM dbo.tblBranches ORDER BY ID), 1));
+    DECLARE @SafeUserId BIGINT = ISNULL((SELECT TOP 1 ID FROM dbo.tblUsers WHERE ID = 2), ISNULL((SELECT TOP 1 ID FROM dbo.tblUsers ORDER BY ID), 1));
     IF NOT EXISTS (SELECT 1 FROM dbo.tblSPE_Years WHERE TheYear = @NewYear)
     BEGIN
+        DECLARE @NextNum INT = CASE WHEN NOT EXISTS (SELECT 1 FROM dbo.tblSPE_Years WHERE TheNumber = 5) THEN 5
+                                    ELSE (SELECT ISNULL(MAX(TheNumber), 0) + 1 FROM dbo.tblSPE_Years) END;
         INSERT INTO dbo.tblSPE_Years (TheNumber, TheYear, YearName, CurrentYear, UserID, BranchID, EnterTime)
-        VALUES (5, @NewYear, @NewYear, 1, 2, 2, @EnterTime);
+        VALUES (@NextNum, @NewYear, @NewYear, 1, @SafeUserId, @SafeBranchId, @EnterTime);
     END
     UPDATE dbo.tblSPE_Years SET PrevRowVersion = RowVersion, CurrentYear = 0 WHERE TheYear = @NewYear;
 END", target.DatabaseName, ct,
@@ -74,6 +78,13 @@ SELECT COALESCE(
         var hasAdditionalObj = await SqlConnectionFactory.ExecuteScalarAsync(
             source, "SELECT OBJECT_ID('dbo.tblSPE_AdditionalVacations', 'U')", source.DatabaseName, ct);
         bool hasAdditionalInSource = hasAdditionalObj != null && hasAdditionalObj != DBNull.Value;
+
+        var hasAnnualFnObj = await SqlConnectionFactory.ExecuteScalarAsync(
+            source, "SELECT OBJECT_ID('dbo.GetAnnualVacaBalance', 'FN')", source.DatabaseName, ct);
+        bool hasAnnualFn = hasAnnualFnObj != null && hasAnnualFnObj != DBNull.Value;
+        string annualBalanceExpr = hasAnnualFn
+            ? "dbo.GetAnnualVacaBalance(emp.EmploymentDate, @PrevEnd, 30, @EmpWithoutSalary)"
+            : "ISNULL(vac.DefaultDay, 30)";
 
         // احتساب الأرصدة من المصدر مباشرة (يعمل حتى مع اختلاف السيرفرات والإصدارات)
         DateTime prevYearStart = new DateTime(prevYear, 1, 1);
@@ -143,7 +154,7 @@ BEGIN
 
     ;WITH Employee (ID, EmployeeName, VacationID, VacationName, AnnualBalance) AS (
         SELECT emp.ID, emp.EmployeeName, vac.ID, vac.VacationName,
-               dbo.GetAnnualVacaBalance(emp.EmploymentDate, @PrevEnd, 30, @EmpWithoutSalary)
+               " + annualBalanceExpr + @"
         FROM dbo.tblSPE_Employees emp
         CROSS JOIN dbo.tblSPE_Vacations vac
         WHERE emp.StateID IN (13, 60, 42, 58, 61, 59, 143) AND vac.ID = @AnnualVacId AND emp.ID = @EmpID
@@ -203,6 +214,13 @@ SELECT EmployeeID, Balance FROM @Results ORDER BY EmployeeID;";
         DateTime enterTime = new DateTime(newYear, 1, 1, 0, 34, 50);
         string notes = $"رصيد الإجازات المنقول لسنة {newYear}";
 
+        var safeIdsDt = await SqlConnectionFactory.ExecuteDataTableAsync(target, @"
+SELECT
+    ISNULL((SELECT TOP 1 ID FROM dbo.tblBranches WHERE ID = 2), ISNULL((SELECT TOP 1 ID FROM dbo.tblBranches ORDER BY ID), 1)) AS BranchID,
+    ISNULL((SELECT TOP 1 ID FROM dbo.tblUsers WHERE ID = 2), ISNULL((SELECT TOP 1 ID FROM dbo.tblUsers ORDER BY ID), 1)) AS UserID", target.DatabaseName, ct);
+        long safeBranchId = safeIdsDt.Rows.Count > 0 ? Convert.ToInt64(safeIdsDt.Rows[0]["BranchID"]) : 1;
+        long safeUserId = safeIdsDt.Rows.Count > 0 ? Convert.ToInt64(safeIdsDt.Rows[0]["UserID"]) : 1;
+
         await using var targetConn = await SqlConnectionFactory.OpenConnectionAsync(target, target.DatabaseName, ct);
         await using var tran = (SqlTransaction)await targetConn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
 
@@ -213,12 +231,14 @@ SELECT EmployeeID, Balance FROM @Results ORDER BY EmployeeID;";
                 ct.ThrowIfCancellationRequested();
                 await using var cmd = new SqlCommand(@"
 INSERT INTO dbo.tblSPE_EmployeesVacationBalances (EmployeeID, TheDate, VacationID, Balance, Notes, UserID, BranchID, EnterTime)
-VALUES (@EmployeeID, @TheDate, @VacationID, @Balance, @Notes, 2, 2, @EnterTime);", targetConn, tran);
+VALUES (@EmployeeID, @TheDate, @VacationID, @Balance, @Notes, @UserID, @BranchID, @EnterTime);", targetConn, tran);
                 cmd.Parameters.AddWithValue("@EmployeeID", Convert.ToInt64(row["EmployeeID"]));
                 cmd.Parameters.AddWithValue("@TheDate", newCycleDate);
                 cmd.Parameters.AddWithValue("@VacationID", annualVacId);
                 cmd.Parameters.AddWithValue("@Balance", Convert.ToDecimal(row["Balance"]));
                 cmd.Parameters.AddWithValue("@Notes", notes);
+                cmd.Parameters.AddWithValue("@UserID", safeUserId);
+                cmd.Parameters.AddWithValue("@BranchID", safeBranchId);
                 cmd.Parameters.AddWithValue("@EnterTime", enterTime);
                 await cmd.ExecuteNonQueryAsync(ct);
             }
