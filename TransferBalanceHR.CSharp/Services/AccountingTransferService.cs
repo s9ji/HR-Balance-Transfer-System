@@ -148,9 +148,18 @@ HAVING SUM(دائن) <> 0 OR SUM(مدين) <> 0
 ORDER BY الفرع, [اسم الحساب], العملة", source.DatabaseName, ct,
             new SqlParameter("@dt", copyBalanceDate.Date));
 
-        var accountsDt = await SqlConnectionFactory.ExecuteDataTableAsync(source,
-            "SELECT ID, AccountName FROM tblAccounts WHERE AccountType = N'فرعي' ORDER BY AccountName",
-            source.DatabaseName, ct);
+        var accountsDt = await SqlConnectionFactory.ExecuteDataTableAsync(source, @"
+SELECT ID, AccountName
+FROM tblAccounts
+WHERE FatherNumber LIKE '2%' AND AccountType = N'فرعي'
+ORDER BY AccountName", source.DatabaseName, ct);
+
+        if (accountsDt.Rows.Count == 0)
+        {
+            accountsDt = await SqlConnectionFactory.ExecuteDataTableAsync(source,
+                "SELECT ID, AccountName FROM tblAccounts WHERE AccountType = N'فرعي' ORDER BY AccountName",
+                source.DatabaseName, ct);
+        }
 
         string? closeAccountName = selectCloseAccountCallback(summaryDt, accountsDt);
         if (string.IsNullOrWhiteSpace(closeAccountName))
@@ -224,9 +233,12 @@ BEGIN TRY
 
     IF @ParentID > 0
     BEGIN
-        DECLARE @CloseAccId BIGINT = (SELECT TOP 1 ID FROM tblAccounts WHERE AccountName = @CloseAccountName);
+        DECLARE @CloseAccId BIGINT = (SELECT TOP 1 ID FROM tblAccounts WHERE LTRIM(RTRIM(AccountName)) = LTRIM(RTRIM(@CloseAccountName)));
+        IF @CloseAccId IS NULL
+            THROW 50001, N'تعذر العثور على حساب الإقفال المحدد في دليل الحسابات.', 1;
+
         INSERT INTO tblEntriesDetails (ParentID, Amount, CurrencyID, MCAmount, AccountID, Notes, BranchID, UserID)
-        VALUES (@ParentID, @MCTotalAmount, 1, @MCTotalAmount, @CloseAccId, N'قيد إقفال ' + @CloseAccountName, @BranchIDParam, 1);
+        VALUES (@ParentID, @MCTotalAmount, 1, @MCTotalAmount, @CloseAccId, N'قيد إقفال ' + LTRIM(RTRIM(@CloseAccountName)), @BranchIDParam, 1);
     END
 
     COMMIT TRAN Close_Entries;

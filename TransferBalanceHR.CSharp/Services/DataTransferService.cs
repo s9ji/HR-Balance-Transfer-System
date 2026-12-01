@@ -257,7 +257,8 @@ ORDER BY c.column_id";
     {
         if (isExistingDbMode &&
             (string.Equals(tableName, "tblusers", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(tableName, "tblspe_ExitPermit", StringComparison.OrdinalIgnoreCase)))
+             string.Equals(tableName, "tblspe_ExitPermit", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(tableName, "tblAccounts", StringComparison.OrdinalIgnoreCase)))
         {
             var ids = new List<string>();
             await using var cmd = new SqlCommand($"SELECT ID FROM [dbo].[{tableName}]", targetConn);
@@ -268,7 +269,7 @@ ORDER BY c.column_id";
             return ids.Count > 0 ? $"WHERE ID NOT IN ({string.Join(",", ids)})" : string.Empty;
         }
 
-        if (isExistingDbMode && !string.Equals(tableName, "tblAccounts", StringComparison.OrdinalIgnoreCase))
+        if (isExistingDbMode)
         {
             await using var cntCmd = new SqlCommand($"SELECT TOP 1 1 FROM [dbo].[{tableName}]", targetConn);
             var hasRows = await cntCmd.ExecuteScalarAsync(ct);

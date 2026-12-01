@@ -57,11 +57,27 @@ IF OBJECT_ID('dbo.tblSPE_EmployeesViolations', 'U') IS NOT NULL
 
         log($"جاري احتساب أرصدة الإجازات للموظفين عن سنة ({prevYear}) وترحيلها لسنة ({newYear})...", LogLevel.Info);
 
+        var hasAdditionalObj = await SqlConnectionFactory.ExecuteScalarAsync(
+            source, "SELECT OBJECT_ID('dbo.tblSPE_AdditionalVacations', 'U')", source.DatabaseName, ct);
+        bool hasAdditionalInSource = hasAdditionalObj != null && hasAdditionalObj != DBNull.Value;
+
         // احتساب الأرصدة من المصدر مباشرة (يعمل حتى مع اختلاف السيرفرات والإصدارات)
         DateTime prevYearStart = new DateTime(prevYear, 1, 1);
         DateTime prevYearEnd = new DateTime(prevYear, 12, 31);
 
-        const string computeSql = @"
+        string additionalCte = hasAdditionalInSource
+            ? @"    AdditionalVacations (empID, VacationID, Balance) AS (
+        SELECT Employee.ID, Employee.VacationID, ISNULL(SUM(AddV.Balance), 0)
+        FROM Employee
+        INNER JOIN dbo.tblSPE_AdditionalVacations AddV ON Employee.ID = AddV.EmployeeID AND AddV.VacationID = Employee.VacationID
+        WHERE YEAR(AddV.TheDate) = @PrevYearInt
+        GROUP BY Employee.ID, Employee.VacationID
+    )"
+            : @"    AdditionalVacations (empID, VacationID, Balance) AS (
+        SELECT CAST(0 AS BIGINT), CAST(0 AS BIGINT), CAST(0 AS DECIMAL(10,2)) WHERE 1 = 0
+    )";
+
+        string computeSql = @"
 DECLARE @EmpID BIGINT;
 DECLARE @EmpWithoutSalary BIGINT;
 DECLARE @BalanceTransfer_Neg DECIMAL(10,2);
@@ -86,21 +102,30 @@ BEGIN
           AND YEAR(TheDate) IN (SELECT TheYear FROM dbo.tblSPE_Years WHERE CurrentYear = 0)
     );
 
-    SET @BalanceTransfer_Neg = (
-        SELECT ISNULL(SUM(CAST(Balance * -1 AS DECIMAL(10,2))), 0.0)
-        FROM dbo.tblSPE_EmployeeVacationLowringOneSelfDetails
-        WHERE EmployeeID = @EmpID
-          AND CONVERT(DATE, EnterTime) BETWEEN @PrevStart AND @PrevEnd
-    );
+    SET @BalanceTransfer_Neg = 0.0;
+    IF OBJECT_ID('dbo.tblSPE_EmployeeVacationLowringOneSelfDetails', 'U') IS NOT NULL
+    BEGIN
+        SET @BalanceTransfer_Neg = (
+            SELECT ISNULL(SUM(CAST(Balance * -1 AS DECIMAL(10,2))), 0.0)
+            FROM dbo.tblSPE_EmployeeVacationLowringOneSelfDetails
+            WHERE EmployeeID = @EmpID
+              AND CONVERT(DATE, EnterTime) BETWEEN @PrevStart AND @PrevEnd
+        );
+    END
 
-    SET @BalanceTransfer_Pos = (
-        SELECT ISNULL(SUM(CAST(TotalBalance AS DECIMAL(10,2))), 0.0)
-        FROM dbo.tblSPE_EmployeeVacationLowringOneSelfDetails
-        WHERE ParentID IN (
-            SELECT ID FROM dbo.tblSPE_EmployeeVacationLowringOneSelf
-            WHERE EmployeeID = @EmpID AND TheDate BETWEEN @PrevStart AND @PrevEnd
-        )
-    );
+    SET @BalanceTransfer_Pos = 0.0;
+    IF OBJECT_ID('dbo.tblSPE_EmployeeVacationLowringOneSelfDetails', 'U') IS NOT NULL
+       AND OBJECT_ID('dbo.tblSPE_EmployeeVacationLowringOneSelf', 'U') IS NOT NULL
+    BEGIN
+        SET @BalanceTransfer_Pos = (
+            SELECT ISNULL(SUM(CAST(TotalBalance AS DECIMAL(10,2))), 0.0)
+            FROM dbo.tblSPE_EmployeeVacationLowringOneSelfDetails
+            WHERE ParentID IN (
+                SELECT ID FROM dbo.tblSPE_EmployeeVacationLowringOneSelf
+                WHERE EmployeeID = @EmpID AND TheDate BETWEEN @PrevStart AND @PrevEnd
+            )
+        );
+    END
 
     ;WITH Employee (ID, EmployeeName, VacationID, VacationName, AnnualBalance) AS (
         SELECT emp.ID, emp.EmployeeName, vac.ID, vac.VacationName,
@@ -125,13 +150,7 @@ BEGIN
         WHERE YEAR(op.TheDate) = @PrevYearInt
         GROUP BY Employee.ID, Employee.VacationID
     ),
-    AdditionalVacations (empID, VacationID, Balance) AS (
-        SELECT Employee.ID, Employee.VacationID, ISNULL(SUM(AddV.Balance), 0)
-        FROM Employee
-        INNER JOIN dbo.tblSPE_AdditionalVacations AddV ON Employee.ID = AddV.EmployeeID AND AddV.VacationID = Employee.VacationID
-        WHERE YEAR(AddV.TheDate) = @PrevYearInt
-        GROUP BY Employee.ID, Employee.VacationID
-    )
+" + additionalCte + @"
     INSERT INTO @Results (EmployeeID, Balance)
     SELECT Employee.ID,
            (ISNULL(OpenBalance.Balance, 0)
