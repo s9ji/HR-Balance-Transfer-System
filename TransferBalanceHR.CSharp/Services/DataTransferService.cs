@@ -62,6 +62,10 @@ public sealed class DataTransferService
         "tblfixnew_RemoveTypes", "tblFixNew_AccountSetting", "tblFixNew_AddAsset_AddColumn_Data"
     };
 
+    internal const string AdditionalHrTableNamesSql =
+        "'tblSPE_EmployeeVacationLowringOneSelf', 'tblSPE_AdditionalVacations', " +
+        "'tblSPE_EmployeesAdditionalWorkTemp', 'tblSPE_EmployeesAncestorsDeferral'";
+
     public async Task TransferMasterAndIndexDataAsync(
         ConnectionSettings source,
         ConnectionSettings target,
@@ -194,7 +198,7 @@ ORDER BY t.name";
         string hrFilter = string.Join(",", HrAndAssetExtraTables.Select(t => $"'{t.Replace("'", "''")}'"));
         var dtHr = await SqlConnectionFactory.ExecuteDataTableAsync(
             source,
-            $"SELECT DISTINCT t.name AS TableName FROM sys.tables t WHERE t.name IN ({hrFilter}) ORDER BY t.name",
+            $"SELECT DISTINCT t.name AS TableName FROM sys.tables t WHERE t.name IN ({hrFilter}, 'tblCountries', {AdditionalHrTableNamesSql}) ORDER BY t.name",
             source.DatabaseName,
             ct);
 

@@ -751,7 +751,7 @@ WITH MOVE @logicalData TO @mdf,
 
         log("تمت استعادة القاعدة. جاري تفريغ سجلات العمليات والاحتفاظ بالأدلة...", LogLevel.Info);
 
-        const string clearSql = @"
+        const string clearSql = $@"
 BEGIN TRY
     BEGIN TRAN;
     DECLARE @sql NVARCHAR(MAX) = N'';
@@ -766,6 +766,7 @@ BEGIN TRY
     FROM sys.tables t
     WHERE t.is_ms_shipped = 0
       AND t.name NOT IN ('sysdiagrams', 'tblInv_Accept_ProductionOrder')
+      AND NOT (t.schema_id = SCHEMA_ID(N'dbo') AND t.name IN ({DataTransferService.AdditionalHrTableNamesSql}))
       AND NOT (
           t.object_id IN (SELECT object_id FROM sys.columns WHERE name = 'ID')
           AND (
@@ -782,6 +783,7 @@ BEGIN TRY
     SET @sql = N'';
     SELECT @sql = @sql
         + CASE WHEN OBJECTPROPERTY(object_id, 'TableHasIdentity') = 1
+                    AND NOT (schema_id = SCHEMA_ID(N'dbo') AND name IN ({DataTransferService.AdditionalHrTableNamesSql}))
                THEN N'DBCC CHECKIDENT(''' + QUOTENAME(SCHEMA_NAME(schema_id)) + N'.' + QUOTENAME(name) + N''', RESEED, 0); '
                ELSE N'' END
         + N'ALTER TABLE ' + QUOTENAME(SCHEMA_NAME(schema_id)) + N'.' + QUOTENAME(name) + N' WITH CHECK CHECK CONSTRAINT ALL; '
@@ -793,7 +795,8 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRAN;
-    THROW;
+    DECLARE @ErrorMessage NVARCHAR(2048) = ERROR_MESSAGE();
+    RAISERROR(N'%s', 16, 1, @ErrorMessage);
 END CATCH;";
 
         await SqlConnectionFactory.ExecuteNonQueryAsync(target, clearSql, newDb, ct);

@@ -235,7 +235,7 @@ BEGIN TRY
     BEGIN
         DECLARE @CloseAccId BIGINT = (SELECT TOP 1 ID FROM tblAccounts WHERE LTRIM(RTRIM(AccountName)) = LTRIM(RTRIM(@CloseAccountName)));
         IF @CloseAccId IS NULL
-            THROW 50001, N'تعذر العثور على حساب الإقفال المحدد في دليل الحسابات.', 1;
+            RAISERROR(N'تعذر العثور على حساب الإقفال المحدد في دليل الحسابات.', 16, 1);
 
         INSERT INTO tblEntriesDetails (ParentID, Amount, CurrencyID, MCAmount, AccountID, Notes, BranchID, UserID)
         VALUES (@ParentID, @MCTotalAmount, 1, @MCTotalAmount, @CloseAccId, N'قيد إقفال ' + LTRIM(RTRIM(@CloseAccountName)), @BranchIDParam, 1);
@@ -245,7 +245,8 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRAN Close_Entries;
-    THROW;
+    DECLARE @ErrorMessage NVARCHAR(2048) = ERROR_MESSAGE();
+    RAISERROR(N'%s', 16, 1, @ErrorMessage);
 END CATCH;";
 
             await SqlConnectionFactory.ExecuteNonQueryAsync(
@@ -490,7 +491,8 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     IF @@TRANCOUNT > 0 ROLLBACK TRAN;
-    THROW;
+    DECLARE @ErrorMessage NVARCHAR(2048) = ERROR_MESSAGE();
+    RAISERROR(N'%s', 16, 1, @ErrorMessage);
 END CATCH;";
 
             try
