@@ -52,6 +52,18 @@ public sealed class TransferOrchestrator
         {
             Report(5, "الفحص المسبق", $"بدء العملية ({source.ServerVersionDisplay} ← {target.ServerVersionDisplay})...");
 
+            if (options.TransferAssets && !options.IndexDataOnly)
+            {
+                var assetHistory = await SqlConnectionFactory.ExecuteScalarAsync(source,
+                    "SELECT OBJECT_ID(N'dbo.tblFixnew_AssetHistoryProcessDetails', N'U')",
+                    source.DatabaseName, ct);
+                if (assetHistory is not null and not DBNull)
+                {
+                    throw new TransferException("نقل الأصول",
+                        "ترحيل الأرصدة الافتتاحية للأصول متاح في نسخة Visual Basic. استخدمها إذا كان النقل يشمل أرصدة الأصول.");
+                }
+            }
+
             // 1. الفحص المسبق (في وضع إنشاء قاعدة جديدة أو النقل السريع وعند نقل كافة البيانات)
             ct.ThrowIfCancellationRequested();
             if (options.Mode != TransferMode.ExistingDatabase && !options.IndexDataOnly)

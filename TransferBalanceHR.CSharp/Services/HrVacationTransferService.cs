@@ -51,7 +51,7 @@ BEGIN
     UPDATE dbo.tblSPE_Years SET PrevRowVersion = RowVersion, CurrentYear = 0 WHERE TheYear = @NewYear;
 END", target.DatabaseName, ct,
             new SqlParameter("@NewYear", newYear.ToString()),
-            new SqlParameter("@EnterTime", new DateTime(newYear, 1, 1, 0, 34, 50)));
+            new SqlParameter("@EnterTime", new DateTime(newYear, 1, 1, 0, 34, 50, 250)));
 
         // تصفير المخالفات في المصدر
         await SqlConnectionFactory.ExecuteNonQueryAsync(source, @"
@@ -211,7 +211,7 @@ SELECT EmployeeID, Balance FROM @Results ORDER BY EmployeeID;";
         }
 
         DateTime newCycleDate = new DateTime(newYear, 1, 1);
-        DateTime enterTime = new DateTime(newYear, 1, 1, 0, 34, 50);
+        DateTime enterTime = new DateTime(newYear, 1, 1, 0, 34, 50, 250);
         string notes = $"رصيد الإجازات المنقول لسنة {newYear}";
 
         var safeIdsDt = await SqlConnectionFactory.ExecuteDataTableAsync(target, @"

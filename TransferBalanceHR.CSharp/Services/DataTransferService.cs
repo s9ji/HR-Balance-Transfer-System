@@ -64,7 +64,8 @@ public sealed class DataTransferService
 
     internal const string AdditionalHrTableNamesSql =
         "'tblSPE_EmployeeVacationLowringOneSelf', 'tblSPE_AdditionalVacations', " +
-        "'tblSPE_EmployeesAdditionalWorkTemp', 'tblSPE_EmployeesAncestorsDeferral'";
+        "'tblSPE_EmployeesAdditionalWorkTemp', 'tblSPE_EmployeesAncestorsDeferral', " +
+        "'tblSPE_EmployeeVacationLowringOneSelfDetails', 'tblSPE_EvaulationsGroup', 'tblSPE_EvaulationsGroupsItems'";
 
     public async Task TransferMasterAndIndexDataAsync(
         ConnectionSettings source,
@@ -81,27 +82,42 @@ public sealed class DataTransferService
         await using var sourceConn = await SqlConnectionFactory.OpenConnectionAsync(source, source.DatabaseName, ct);
         await using var targetConn = await SqlConnectionFactory.OpenConnectionAsync(target, target.DatabaseName, ct);
 
+        var sourceTables = await GetExistingTableSetAsync(sourceConn, ct);
         var targetTables = await GetExistingTableSetAsync(targetConn, ct);
         int transferredCount = 0;
 
         foreach (string tableName in tables)
         {
             ct.ThrowIfCancellationRequested();
-            if (!targetTables.Contains(tableName))
+            if (!sourceTables.Contains(tableName))
                 continue;
+
+            bool verifyCopy = tableName.StartsWith("tblSPE_", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(tableName, "tblCountries", StringComparison.OrdinalIgnoreCase);
+            if (!targetTables.Contains(tableName))
+            {
+                if (verifyCopy)
+                    throw new TransferException("نقل بيانات الموارد البشرية", $"الجدول [{tableName}] موجود في المصدر ومفقود في الهدف.");
+                continue;
+            }
 
             try
             {
-                var commonCols = await GetCopyableColumnsAsync(sourceConn, targetConn, tableName, ct);
+                var (commonCols, hasCollationDifference) = await GetCopyableColumnsAsync(sourceConn, targetConn, tableName, verifyCopy, ct);
                 if (commonCols.Count == 0)
                     continue;
 
                 string whereClause = await BuildWhereClauseAsync(targetConn, tableName, isExistingDbMode, ct);
                 if (whereClause == "__SKIP__")
+                {
+                    if (verifyCopy)
+                        log($"لم تُنسخ بيانات [{tableName}] لأن الجدول يحتوي مسبقًا على سجلات في قاعدة الهدف.", LogLevel.Warning);
                     continue;
+                }
 
-                string selectCols = string.Join(", ", commonCols.Select(c => $"[{c}]"));
-                string selectSql = $"SELECT {selectCols} FROM [dbo].[{tableName}] {whereClause}";
+                string selectCols = string.Join(", ", commonCols.Select(QuoteIdentifier));
+                string qualifiedName = $"[dbo].{QuoteIdentifier(tableName)}";
+                string selectSql = $"SELECT {selectCols} FROM {qualifiedName} {whereClause}";
 
                 if (isExistingDbMode && string.Equals(tableName, "tblusers", StringComparison.OrdinalIgnoreCase))
                 {
@@ -113,9 +129,15 @@ public sealed class DataTransferService
                 await using var readCmd = new SqlCommand(selectSql, sourceConn) { CommandTimeout = 0 };
                 await using var reader = await readCmd.ExecuteReaderAsync(ct);
 
-                using var bulk = new SqlBulkCopy(targetConn, SqlBulkCopyOptions.KeepIdentity, null)
+                await using var transaction = verifyCopy
+                    ? (SqlTransaction)await targetConn.BeginTransactionAsync(ct)
+                    : null;
+                var copyOptions = SqlBulkCopyOptions.KeepIdentity;
+                if (verifyCopy)
+                    copyOptions |= SqlBulkCopyOptions.KeepNulls;
+                using var bulk = new SqlBulkCopy(targetConn, copyOptions, transaction)
                 {
-                    DestinationTableName = $"[dbo].[{tableName}]",
+                    DestinationTableName = qualifiedName,
                     BulkCopyTimeout = 0,
                     BatchSize = 5000,
                     EnableStreaming = true
@@ -124,11 +146,18 @@ public sealed class DataTransferService
                 foreach (string col in commonCols)
                     bulk.ColumnMappings.Add(col, col);
 
-                await bulk.WriteToServerAsync(reader, ct);
+                if (hasCollationDifference)
+                    await WriteBatchesAsync(bulk, reader, ct);
+                else
+                    await bulk.WriteToServerAsync(reader, ct);
+                if (transaction is not null)
+                    await transaction.CommitAsync(ct);
                 transferredCount++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                if (verifyCopy)
+                    throw new TransferException("نقل بيانات الموارد البشرية", $"تعذر نقل [{tableName}]: {ex.Message}", ex);
                 log($"تحذير: تعذر نقل بيانات الجدول [{tableName}]: {ex.Message}", LogLevel.Warning);
             }
         }
@@ -211,46 +240,81 @@ ORDER BY t.name";
     private static async Task<HashSet<string>> GetExistingTableSetAsync(SqlConnection conn, CancellationToken ct)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        await using var cmd = new SqlCommand("SELECT name FROM sys.tables WHERE is_ms_shipped = 0", conn);
+        await using var cmd = new SqlCommand("SELECT name FROM sys.tables WHERE is_ms_shipped = 0 AND schema_id = SCHEMA_ID(N'dbo')", conn);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
             set.Add(reader.GetString(0));
         return set;
     }
 
-    private static async Task<List<string>> GetCopyableColumnsAsync(
+    private static async Task<(List<string> Columns, bool HasCollationDifference)> GetCopyableColumnsAsync(
         SqlConnection sourceConn,
         SqlConnection targetConn,
         string tableName,
+        bool verifyCopy,
         CancellationToken ct)
     {
         // استثناء الأعمدة المحسوبة (is_computed = 1) وأعمدة timestamp/rowversion (system_type_id = 189)
         const string colSql = @"
-SELECT c.name
+SELECT c.name, c.collation_name
 FROM sys.columns c
 INNER JOIN sys.tables t ON t.object_id = c.object_id
-WHERE t.name = @tableName AND c.is_computed = 0 AND c.system_type_id <> 189
+WHERE t.name = @tableName AND t.schema_id = SCHEMA_ID(N'dbo') AND c.is_computed = 0 AND c.system_type_id <> 189
 ORDER BY c.column_id";
 
-        var srcCols = new List<string>();
+        var srcCols = new List<(string Name, string? Collation)>();
         await using (var cmd = new SqlCommand(colSql, sourceConn))
         {
             cmd.Parameters.AddWithValue("@tableName", tableName);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
-                srcCols.Add(r.GetString(0));
+                srcCols.Add((r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1)));
         }
 
-        var tgtCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var tgtCols = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         await using (var cmd = new SqlCommand(colSql, targetConn))
         {
             cmd.Parameters.AddWithValue("@tableName", tableName);
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
-                tgtCols.Add(r.GetString(0));
+                tgtCols.Add(r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1));
         }
 
-        return srcCols.Where(tgtCols.Contains).ToList();
+        if (verifyCopy)
+        {
+            var missingColumns = srcCols.Select(c => c.Name).Where(c => !tgtCols.ContainsKey(c)).ToList();
+            if (missingColumns.Count > 0)
+                throw new InvalidOperationException($"الأعمدة التالية مفقودة في الهدف: {string.Join(", ", missingColumns)}.");
+        }
+
+        var commonCols = srcCols.Where(c => tgtCols.ContainsKey(c.Name)).ToList();
+        return (commonCols.Select(c => c.Name).ToList(),
+            commonCols.Any(c => !string.Equals(c.Collation, tgtCols[c.Name], StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private static string QuoteIdentifier(string name) => $"[{name.Replace("]", "]]")}]";
+
+    private static async Task WriteBatchesAsync(SqlBulkCopy bulk, SqlDataReader reader, CancellationToken ct)
+    {
+        // SqlBulkCopy rejects a live SqlDataReader when the source and target locales differ.
+        using var batch = new DataTable();
+        for (int i = 0; i < reader.FieldCount; i++)
+            batch.Columns.Add(reader.GetName(i), reader.GetProviderSpecificFieldType(i));
+
+        var values = new object[reader.FieldCount];
+        while (await reader.ReadAsync(ct))
+        {
+            reader.GetProviderSpecificValues(values);
+            batch.Rows.Add(values);
+            if (batch.Rows.Count >= bulk.BatchSize)
+            {
+                await bulk.WriteToServerAsync(batch, ct);
+                batch.Clear();
+            }
+        }
+
+        if (batch.Rows.Count > 0)
+            await bulk.WriteToServerAsync(batch, ct);
     }
 
     private static async Task<string> BuildWhereClauseAsync(
@@ -275,7 +339,7 @@ ORDER BY c.column_id";
 
         if (isExistingDbMode)
         {
-            await using var cntCmd = new SqlCommand($"SELECT TOP 1 1 FROM [dbo].[{tableName}]", targetConn);
+            await using var cntCmd = new SqlCommand($"SELECT TOP 1 1 FROM [dbo].{QuoteIdentifier(tableName)}", targetConn);
             var hasRows = await cntCmd.ExecuteScalarAsync(ct);
             if (hasRows != null && hasRows != DBNull.Value)
                 return "__SKIP__";

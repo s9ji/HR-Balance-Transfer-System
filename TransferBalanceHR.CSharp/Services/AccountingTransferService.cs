@@ -310,8 +310,8 @@ END";
 
         // 3. قراءة الأرصدة الختامية من المصدر (يعمل حتى لو كانا على سيرفرين مختلفين)
         var balancesDt = await SqlConnectionFactory.ExecuteDataTableAsync(source, @"
-SELECT ROUND(SUM(Amount), 8) AS Balance, CurrencyID, ROUND(SUM(MCAmount), 8) AS MCBalance, AccountID, BranchID,
-       MAX(AccountName) AS AccountName
+SELECT CAST(ROUND(SUM(Amount), 8) AS NUMERIC(18,4)) AS Balance, CurrencyID,
+       CAST(ROUND(SUM(MCAmount), 8) AS NUMERIC(18,4)) AS MCBalance, AccountID, BranchID
 FROM dbo.vewMain
 WHERE TheDate <= @dt
 GROUP BY CurrencyID, AccountID, BranchID
@@ -340,8 +340,6 @@ ORDER BY BranchID, AccountID", source.DatabaseName, ct,
                 long currencyId = Convert.ToInt64(row["CurrencyID"]);
                 long accountId = Convert.ToInt64(row["AccountID"]);
                 long branchId = Convert.ToInt64(row["BranchID"]);
-                string accName = row["AccountName"]?.ToString() ?? "";
-
                 if (!entryIdByBranch.TryGetValue(branchId, out long parentId))
                 {
                     await using var findCmd = new SqlCommand(
@@ -379,13 +377,14 @@ SELECT CAST(SCOPE_IDENTITY() AS BIGINT);", targetConn, tran);
 
                 await using var insDet = new SqlCommand(@"
 INSERT INTO tblEntriesDetails (ParentID, Amount, CurrencyID, MCAmount, AccountID, Notes, UserID, BranchID)
-VALUES (@ParentID, @Amount, @CurrencyID, @MCAmount, @AccountID, @Notes, 2, @BranchID);", targetConn, tran);
+VALUES (@ParentID, @Amount, @CurrencyID, @MCAmount, @AccountID,
+        N'الأرصدة الإفتتاحية للحساب  ' + (SELECT AccountName FROM dbo.tblAccounts WHERE ID = @AccountID),
+        2, @BranchID);", targetConn, tran);
                 insDet.Parameters.AddWithValue("@ParentID", parentId);
                 insDet.Parameters.AddWithValue("@Amount", amount);
                 insDet.Parameters.AddWithValue("@CurrencyID", currencyId);
                 insDet.Parameters.AddWithValue("@MCAmount", mcAmount);
                 insDet.Parameters.AddWithValue("@AccountID", accountId);
-                insDet.Parameters.AddWithValue("@Notes", $"الأرصدة الإفتتاحية للحساب  {accName}");
                 insDet.Parameters.AddWithValue("@BranchID", branchId);
                 await insDet.ExecuteNonQueryAsync(ct);
             }
